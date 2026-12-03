@@ -17,6 +17,9 @@ these mods; its normal package includes UE4SS).
    `DragonQuestMonsters4.exe`).
 4. Drag the `DragonQuestMonsters4` folder from the zip into that folder, so it merges with the existing one.
    Afterwards this folder must exist: `DragonQuestMonsters4\Binaries\Win64\ue4ss\Mods\GraphicsSettingsSuite\`
+   
+   <img width="657" height="198" alt="image" src="https://github.com/user-attachments/assets/086e3b88-0f84-4395-be4b-78e7139d983b" />
+
 5. Start the game, open the Mod Hub menu (**F4**, or **R1 + L3** on a controller) and pick **Graphics Settings Suite**.
 
 The mod folder contains an `enabled.txt`, so UE4SS loads it without changes to `mods.txt`. If your
