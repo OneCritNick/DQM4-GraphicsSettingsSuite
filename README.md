@@ -95,4 +95,7 @@ The curve presets use the Curve edge fix. Spawn distance only changes after a ga
 Close the game and delete `ue4ss\Mods\GraphicsSettingsSuite\`. The game is back to vanilla (the mod never changes any
 game file). Its settings stay in `ue4ss\Mods\ModHub\settings\GraphicsSettingsSuite.lua` until you delete that file too.
 
-Built and tested for the full game (Steam, Unreal Engine 5.6), version of 2026-12-01. Not affiliated with Square Enix.
+Built and tested for the full game (Steam, Unreal Engine 5.6), version of 2026-12-01. 
+
+Not affiliated with Square Enix.
+The Graphics Settings Suit was coded usign AI.
