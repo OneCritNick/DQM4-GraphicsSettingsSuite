@@ -39,6 +39,9 @@ its controls.
 At the top of the page: **Mod active** (untick it to put everything back to vanilla; your settings are kept),
 **Preset**, and **Save as** Custom 1 / 2 / 3. At the bottom: **Reset to game values** (asks first).
 
+<img width="1112" height="713" alt="ModHub" src="https://github.com/user-attachments/assets/cf8b977a-2cd5-4ba0-8a54-c416c5d19583" />
+
+
 ## Options
 
 In every option the vanilla value ("game") is at the left end (Field of view and the fog sliders: in the middle), and
