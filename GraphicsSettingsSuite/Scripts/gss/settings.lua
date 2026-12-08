@@ -223,6 +223,7 @@ function M.schema(version)
     end
     return {
         protocol = 1, id = "GraphicsSettingsSuite", name = "Graphics Settings Suite", version = version,
+        onlineSafe = true, -- visual only: keeps running online if Mod Hub's "Pause visual mods too" is off
         description = "Removes the rolling / curved world; terrain, fog, depth blur, field of view, render distance " ..
             "and monster spawn distance.",
         tabs = M.TABS, options = options, presets = presets,
