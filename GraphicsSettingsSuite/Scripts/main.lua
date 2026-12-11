@@ -5,7 +5,7 @@ distance and monster spawn distance, with presets and custom presets. The option
 key F4); Mod Hub also stores the settings.
 ]]
 
-local VERSION = "1.2.1"
+local VERSION = "1.2.2"
 
 -- Make "require('gss.x')" find our files regardless of how UE4SS set package.path (relative paths: Lua can't open
 -- the game folder's full-width "４"). Mod Hub's folder too: its client library lives there.

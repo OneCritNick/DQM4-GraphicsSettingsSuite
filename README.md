@@ -1,4 +1,4 @@
-# Graphics Settings Suite 1.2.1
+# Graphics Settings Suite 1.2.2
 
 A graphics mod for **DRAGON QUEST MONSTERS: The Withered World (PC)**: it removes the rolling / curved world that many
 players find nauseating, and lets you tune the view: curve strength (flat ... vanilla), distant terrain, fog, depth
@@ -60,7 +60,7 @@ further right moves away from vanilla.
 | Depth blur (indoors) | The game's distance blur (depth of field) in dungeons and indoors. **Off in every preset except Vanilla**; x2/x4/x8 keeps it but pushes it farther away |
 | Terrain full detail | Forces the terrain to its highest detail everywhere (removes the far artifacts; costs some GPU). Terrain detail distance is greyed out while this is ticked |
 | Terrain detail distance | Keeps detailed terrain farther away; fixes most far terrain poking through cliffs |
-| Field of view | Degrees added to the game's camera angle (vanilla 64), -10 to +30; zoom levels keep working |
+| Field of view | Degrees added to the game's camera angle (vanilla 64), -10 to +30; zoom levels keep working. Battles and cutscenes keep the game's angle |
 | Remove object draw limits | Every object is drawn at any distance. View distance is greyed out while this is ticked |
 | View / foliage detail / mesh detail / shadow distance | Render distance tuning |
 | Spawn distance | The spawn radius (vanilla 40 m; x4 gives about 90 m; x0.5 to x4). Read by the game at startup: restart the game after changing it (a flashing red "Restart the game to apply!" shows under it while a restart is pending) |

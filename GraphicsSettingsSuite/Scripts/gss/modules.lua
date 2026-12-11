@@ -662,13 +662,7 @@ local function applyLandscapeDetail(periodic)
     end
 end
 
--- ---------------------------------------------------------------- field of view (offset on the game's camera)
-
--- The field camera is the pawn's FollowCamera (CameraComponent). We add an offset to the game's own FOV:
--- if the current value equals what we wrote last, the game hasn't changed it; otherwise the game set a new
--- base (zoom level, cutscene...) and we offset that. If the camera manager ignores the component's FOV
--- (checked once ~1 s after the first write), fall back to the engine's "fov" lock (absolute: base + offset).
-st.fov = { base = nil, written = nil, cam = nil, mode = "component", checkAt = nil, lockBase = nil }
+-- ---------------------------------------------------------------- field of view (the player's camera only)
 
 local function short(o)
     if not game.valid(o) then return "none" end
@@ -704,29 +698,27 @@ local function ownerOf(c)
     return nil
 end
 
--- The camera whose FOV the game renders with: the pawn's FollowCamera, else an active CameraComponent on the
--- camera manager's view target. Returns camera, description.
-local function activeCamera()
+local function playerPawn()
     local pc = game.playerController()
-    local okP, pawn = pcall(function() return pc and pc.Pawn end)
-    if okP and game.valid(pawn) then
-        local okC, cam = pcall(function() return pawn.FollowCamera end)
-        if okC and game.valid(cam) then return cam, "pawn FollowCamera" end
-    end
-    local target = viewTarget()
-    if target then
-        local addr = target:GetAddress()
-        for _, c in ipairs(FindAllOf("CameraComponent") or {}) do
-            if game.valid(c) then
-                local o = ownerOf(c)
-                local okA, active = pcall(function() return c:IsActive() end)
-                if o and o:GetAddress() == addr and (not okA or active) then
-                    return c, "camera of view target " .. short(target)
-                end
-            end
+    local ok, pawn = pcall(function() return pc and pc.Pawn end)
+    return (ok and game.valid(pawn)) and pawn or nil
+end
+
+-- The player's own camera, only while the game shows the player (the view target is the pawn). During a battle, a
+-- cutscene or a map load the view belongs to another camera, or to none yet: nil, look again later.
+local function playerCamera()
+    local pawn, target = playerPawn(), viewTarget()
+    if not pawn or not target then return nil end
+    local addr = pawn:GetAddress()
+    if target:GetAddress() ~= addr then return nil end
+    for _, c in ipairs(FindAllOf("CameraComponent") or {}) do
+        if game.valid(c) then
+            local o = ownerOf(c)
+            local okA, active = pcall(function() return c:IsActive() end)
+            if o and o:GetAddress() == addr and (not okA or active) then return c, pawn end
         end
     end
-    return nil, nil
+    return nil
 end
 
 -- One-time picture of the camera setup (logged when the FOV option is first used on a map).
@@ -753,16 +745,29 @@ local function fovDiagnose()
     log("fov diag: cameras: %s", #parts > 0 and table.concat(parts, ", ") or "none")
 end
 
--- Field of view = the game's own FOV + offset.
--- Component mode: write the active camera component's FieldOfView (re-offsets when the game changes it).
--- Lock mode (if no camera is found, or the camera manager ignores the component): engine "fov <n>" exec,
--- which locks the camera manager's FOV; "fov 0" releases it.
-st.fov = { base = nil, written = nil, cam = nil, mode = nil, checkAt = nil, lockBase = nil, diag = false }
+-- Field of view = the game's own FOV + offset, written to the player's camera component. If the current value equals
+-- what we wrote last, the game hasn't changed it; otherwise the game set a new base (zoom level) and we offset that.
+-- Battles and cutscenes have their own (cinematic) cameras and keep the game's FOV. Never use the engine's "fov <n>"
+-- exec: it locks the FOV of every camera. Up to 1.2.1 it was the fallback when the player's camera was not on screen yet
+-- (a saved offset during a map load), and battles were then shown with the field's FOV + offset (far too wide).
+local FOV_RETRY = 15      -- frames between two looks for the player's camera
+local function newFov() return { cam = nil, owner = nil, base = nil, written = nil, nextLook = 0, diag = false } end
+st.fov = newFov()
+
+-- hand the camera back with the game's own value (unless the game has set another one since)
+local function fovRelease()
+    local f = st.fov
+    if f.written and f.base and game.valid(f.cam) then
+        pcall(function()
+            if math.abs(f.cam.FieldOfView - f.written) < 0.01 then f.cam:SetFieldOfView(f.base) end
+        end)
+    end
+    f.cam, f.owner, f.base, f.written, f.nextLook = nil, nil, nil, nil, 0
+end
 
 local function fovReset()
-    local f = st.fov
-    if f.mode == "lock" and f.written then game.exec("fov 0") end
-    st.fov = { diag = false }
+    fovRelease()
+    st.fov = newFov()
 end
 st.fovReset = fovReset
 
@@ -770,73 +775,40 @@ local function applyFov()
     local off = settings.effective("view.fov")
     local f = st.fov
     if off == GAME then
-        if f.mode == "lock" and f.written then
-            game.exec("fov 0")
-            log("field of view: fov lock released")
-        elseif f.mode == "component" and f.written and f.base and game.valid(f.cam) then
-            pcall(function() f.cam:SetFieldOfView(f.base) end)
-        end
-        f.written = nil
-        f.mode = nil
-        return
-    end
-    if not f.diag then
-        f.diag = true
-        pcall(fovDiagnose)
-    end
-
-    if f.mode == nil then
-        local cam, desc = activeCamera()
-        if cam then
-            f.mode, f.cam = "component", cam
-            log("field of view: using %s", desc)
-        else
-            local seen = managerFov()
-            if not seen then return end -- camera manager not ready yet
-            f.mode, f.lockBase = "lock", seen
-            log("field of view: no camera component found -> engine fov lock (game fov %s)", fmt(seen))
-        end
-    end
-
-    if f.mode == "lock" then
-        local target = f.lockBase + off
-        if not f.written or math.abs(f.written - target) > 0.01 then
-            game.exec(string.format("fov %.2f", target))
-            f.written = target
-            f.checkAt = st.time + 1.0
-        end
-        if f.checkAt and st.time >= f.checkAt then
-            f.checkAt = nil
-            log("field of view (lock): target %s, camera manager now %s", fmt(target), fmt(managerFov()))
-        end
+        if f.cam then fovRelease() end
         return
     end
 
-    -- component mode
-    local cam = f.cam
-    if not game.valid(cam) then
-        f.mode, f.cam, f.base, f.written = nil, nil, nil, nil -- camera gone (map change): look again
-        return
+    if f.cam and not game.valid(f.cam) then
+        f.cam, f.owner, f.base, f.written, f.nextLook = nil, nil, nil, nil, 0 -- gone (map change): look again
     end
-    local okR, cur = pcall(function() return cam.FieldOfView end)
+    if st.frame >= f.nextLook then
+        f.nextLook = st.frame + FOV_RETRY
+        local pawn = f.cam and playerPawn()
+        -- no camera yet, or the player is another actor now
+        if not f.cam or (pawn and pawn:GetAddress() ~= f.owner) then
+            local cam, owner = playerCamera()
+            if cam then
+                fovRelease()
+                f.cam, f.owner, f.nextLook = cam, owner:GetAddress(), st.frame + FOV_RETRY
+                if not f.diag then
+                    f.diag = true
+                    pcall(fovDiagnose)
+                end
+            end
+        end
+    end
+    if not f.cam then return end
+
+    local okR, cur = pcall(function() return f.cam.FieldOfView end)
     if not (okR and type(cur) == "number") then return end
     if not (f.written and math.abs(cur - f.written) < 0.01) then f.base = cur end
     local target = f.base + off
     if not f.written or math.abs(target - f.written) > 0.01 then
-        if pcall(function() cam:SetFieldOfView(target) end) then
+        local first = f.written == nil
+        if pcall(function() f.cam:SetFieldOfView(target) end) then
             f.written = target
-            if f.checkAt == nil then f.checkAt = st.time + 1.0 end
-        end
-    end
-    if f.checkAt and st.time >= f.checkAt then
-        f.checkAt = false
-        local seen = managerFov()
-        if seen and math.abs(seen - target) > 0.5 then
-            log("field of view: camera manager shows %s instead of %s -> switching to the engine fov lock", fmt(seen), fmt(target))
-            pcall(function() cam:SetFieldOfView(f.base) end)
-            f.mode, f.lockBase, f.written, f.checkAt = "lock", seen, nil, nil
-        else
-            log("field of view: %s (game %s, offset %+d)", fmt(target), fmt(f.base), off)
+            if first then log("field of view: %s (game %s, offset %+d) on the player's camera", fmt(target), fmt(f.base), off) end
         end
     end
 end

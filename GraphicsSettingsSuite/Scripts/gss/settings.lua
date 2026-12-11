@@ -55,7 +55,7 @@ M.DEFS = {
     { section = "View" },
     { id = "view.fov", label = "Field of view", kind = "fov", default = GAME,
       values = { -10, -5, GAME, 5, 10, 15, 20, 30 }, degrees = true,
-      help = "Added to the game's camera angle (vanilla 64 degrees). Larger = wider view; the zoom levels keep working." },
+      help = "Added to the game's camera angle (vanilla 64 degrees). Larger = wider view; the zoom levels keep working. Battles and cutscenes keep the game's angle." },
     -- (No motion blur option: the game never uses motion blur.)
     { id = "render.noCullLimits", label = "Remove object draw limits", kind = "nocull",
       default = false, values = { false, true }, check = { on = true, off = false },
